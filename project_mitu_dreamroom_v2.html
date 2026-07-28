@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Mitu — A Journey Through Our Hearts</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Luxury Typo and Bengali Support -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Hind+Siliguri:wght@300;400;600;700&family=Montserrat:wght@200;300;400;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #030305;
+            font-family: 'Hind Siliguri', 'Montserrat', sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        h1, h2, h3, .cinzel {
+            font-family: 'Cinzel', serif;
+        }
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        /* Custom Glowing Cursor (hidden on mobile) */
+        @media (min-width: 768px) {
+            #custom-cursor {
+                width: 24px;
+                height: 24px;
+                border: 2px solid rgba(255, 184, 198, 0.6);
+                border-radius: 50%;
+                position: fixed;
+                transform: translate(-50%, -50%);
+                pointer-events: none;
+                z-index: 9999;
+                transition: width 0.3s, height 0.3s, background-color 0.3s, border-color 0.3s;
+            }
+            #custom-cursor-dot {
+                width: 6px;
+                height: 6px;
+                background-color: #FFB8C6;
+                border-radius: 50%;
+                position: fixed;
+                transform: translate(-50%, -50%);
+                pointer-events: none;
+                z-index: 9999;
+            }
+        }
+        /* Luxurious Glassmorphism */
+        .glass-card {
+            background: rgba(4, 5, 10, 0.75);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 184, 198, 0.15);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        }
+        /* Soft pulsing glow for 3D hotpots */
+        .hotspot-label {
+            position: absolute;
+            z-index: 10;
+            transform: translate(-50%, -100%);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .hotspot-circle {
+            width: 14px;
+            height: 14px;
+            background: #FFB8C6;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 0 0 12px #ff4466, 0 0 24px #ff4466;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(255, 184, 198, 0.7); }
+            70% { transform: scale(1.1); box-shadow: 0 0 0 12px rgba(255, 184, 198, 0); }
+            100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(255, 184, 198, 0); }
+        }
+        /* Custom styled scrolls */
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 184, 198, 0.3);
+            border-radius: 2px;
+        }
+        /* Beautiful emotional animations */
+        .fade-in-up {
+            animation: fadeInUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Custom Cursor -->
+    <div id="custom-cursor" class="hidden md:block"></div>
+    <div id="custom-cursor-dot" class="hidden md:block"></div>
+
+    <!-- CINEMATIC LOADER -->
+    <div id="loader" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#030305] text-white px-6">
+        <div class="text-center max-w-xl">
+            <h1 class="text-4xl md:text-6xl font-light tracking-[0.25em] mb-4 text-transparent bg-clip-text bg-gradient-to-r from-pink-200 via-rose-300 to-amber-200" id="loader-title">
+                MITU
+            </h1>
+            <p class="text-[10px] md:text-xs text-rose-300/60 tracking-[0.4em] uppercase mb-16" id="loader-subtitle">
+                Our Little Dream World
+            </p>
+            
+            <div class="relative w-56 h-[2px] bg-white/5 mx-auto overflow-hidden rounded-full mb-8">
+                <div id="loader-bar" class="absolute top-0 left-0 h-full w-0 bg-gradient-to-r from-pink-400 via-rose-500 to-amber-300 transition-all duration-300"></div>
+            </div>
+            
+            <div id="loading-status" class="text-[10px] tracking-widest text-white/30 uppercase mb-8">Preparing the Room...</div>
+            
+            <button id="enter-btn" class="hidden px-10 py-4 rounded-full border border-pink-300/30 text-xs tracking-[0.3em] uppercase text-pink-200 hover:bg-pink-300/10 hover:border-pink-300/60 transition-all duration-700 transform scale-95 opacity-0 shadow-lg shadow-pink-500/10">
+                Enter Our Space
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN WEBGL CANVAS -->
+    <canvas id="webgl"></canvas>
+
+    <!-- 2D Rain dripping effect on screen when looking at window -->
+    <div id="rain-screen" class="fixed inset-0 pointer-events-none z-10 opacity-0 transition-opacity duration-1000"></div>
+
+    <!-- 3D INTERACTIVE LABELS (HOTSPOTS) -->
+    <div id="hotspot-diary" class="hotspot-label hidden" onclick="triggerObjectClick('diary')">
+        <div class="flex flex-col items-center">
+            <span class="text-[9px] tracking-widest text-pink-200 uppercase bg-black/60 px-2 py-1 rounded border border-white/10 mb-2">আমাদের ডায়েরি</span>
+            <div class="hotspot-circle"></div>
+        </div>
+    </div>
+    <div id="hotspot-cake" class="hotspot-label hidden" onclick="triggerObjectClick('cake')">
+        <div class="flex flex-col items-center">
+            <span class="text-[9px] tracking-widest text-pink-200 uppercase bg-black/60 px-2 py-1 rounded border border-white/10 mb-2">জন্মদিনের কেক</span>
+            <div class="hotspot-circle"></div>
+        </div>
+    </div>
+    <div id="hotspot-photo1" class="hotspot-label hidden" onclick="triggerObjectClick('photo1')">
+        <div class="flex flex-col items-center">
+            <span class="text-[9px] tracking-widest text-pink-200 uppercase bg-black/60 px-2 py-1 rounded border border-white/10 mb-2">প্রথম দেখা</span>
+            <div class="hotspot-circle"></div>
+        </div>
+    </div>
+    <div id="hotspot-photo2" class="hotspot-label hidden" onclick="triggerObjectClick('photo2')">
+        <div class="flex flex-col items-center">
+            <span class="text-[9px] tracking-widest text-pink-200 uppercase bg-black/60 px-2 py-1 rounded border border-white/10 mb-2">আমাদের হাসি</span>
+            <div class="hotspot-circle"></div>
+        </div>
+    </div>
+    <div id="hotspot-rose" class="hotspot-label hidden" onclick="triggerObjectClick('rose')">
+        <div class="flex flex-col items-center">
+            <span class="text-[9px] tracking-widest text-pink-200 uppercase bg-black/60 px-2 py-1 rounded border border-white/10 mb-2">লাল গোলাপ</span>
+            <div class="hotspot-circle"></div>
+        </div>
+    </div>
+    <div id="hotspot-window" class="hotspot-label hidden" onclick="triggerObjectClick('window')">
+        <div class="flex flex-col items-center">
+            <span class="text-[9px] tracking-widest text-pink-200 uppercase bg-black/60 px-2 py-1 rounded border border-white/10 mb-2">বৃষ্টির জানালা</span>
+            <div class="hotspot-circle"></div>
+        </div>
+    </div>
+
+    <!-- UI: TOP BANNER (Aesthetic branding) -->
+    <div id="top-branding" class="fixed top-6 left-6 z-20 transition-all duration-1000 opacity-0 -translate-y-4 pointer-events-none">
+        <span class="text-xs tracking-[0.4em] text-rose-300 font-light block">MEMORIES IN 3D</span>
+        <span class="text-[9px] tracking-[0.3em] text-white/30 uppercase">For My Princess Mitu</span>
+    </div>
+
+    <!-- UI: MUSIC PLAYER -->
+    <div id="music-player" class="fixed top-6 right-6 z-30 glass-card px-4 py-3 rounded-full flex items-center gap-3 transition-all duration-1000 opacity-0 translate-x-12">
+        <button id="play-pause-btn" class="w-8 h-8 rounded-full bg-white/5 hover:bg-pink-300/20 flex items-center justify-center border border-white/10 text-pink-200 text-xs transition-all duration-300">
+            <i class="fa-solid fa-play"></i>
+        </button>
+        <div class="pr-2">
+            <p class="text-[9px] tracking-[0.2em] text-pink-200 font-semibold uppercase">Celestial Theme</p>
+            <p class="text-[7px] tracking-[0.1em] text-white/40 uppercase" id="audio-status">Paused</p>
+        </div>
+    </div>
+
+    <!-- UI: LOOK AROUND/BACK BUTTON -->
+    <button id="back-btn" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 glass-card px-8 py-3 rounded-full text-[10px] tracking-[0.3em] text-pink-100 uppercase hover:text-white hover:border-pink-300/40 transition-all duration-500 opacity-0 pointer-events-none shadow-lg">
+        <i class="fa-solid fa-expand mr-2"></i> Look Around Room
+    </button>
+
+    <!-- UI: BOTTOM MOBILE NOTIFICATION -->
+    <div id="interaction-prompt" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 pointer-events-none text-center transition-all duration-1000 opacity-0 transform translate-y-4 w-full px-4">
+        <p class="text-[10px] tracking-[0.3em] text-white/40 uppercase mb-2">Touch the glowing circles to discover our story</p>
+        <div class="w-1 h-6 bg-gradient-to-b from-pink-300/40 to-transparent mx-auto"></div>
+    </div>
+
+
+    <!-- STORY OVERLAYS (Responsive Glassmorphic Panels) -->
+    
+    <!-- 1. Diary Overlay -->
+    <div id="overlay-diary" class="overlay fixed inset-x-0 bottom-0 md:inset-y-0 md:right-0 md:left-auto w-full md:w-[480px] h-[65vh] md:h-full z-30 glass-card p-6 md:p-12 flex flex-col justify-between transform translate-y-full md:translate-y-0 md:translate-x-full transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none rounded-t-[30px] md:rounded-t-none md:rounded-l-[30px]">
+        <div class="overflow-y-auto custom-scroll pr-2 flex-grow">
+            <span class="text-[9px] tracking-[0.4em] text-pink-400 uppercase font-semibold">Chapter I — Our Beginning</span>
+            <h2 class="text-2xl md:text-3xl font-light text-white mt-2 mb-6">The Hand-written Vows</h2>
+            
+            <div class="border-l-2 border-pink-400/30 pl-4 py-2 mb-6 italic text-gray-300 text-sm leading-relaxed">
+                "সব গল্পের শুরুটা সুন্দর হয় না মিতু, কিন্তু আমাদেরটা ছিল একদম অন্যরকম। মেঘলা আকাশ, আমাদের না বলা কথা, আর একবুক অনুভূতি।"
+            </div>
+            
+            <div class="space-y-6 text-sm text-gray-400 leading-relaxed font-light">
+                <p>
+                    জানিস মিতু? মাঝে মাঝে যখন খুব একা লাগে, চোখ বন্ধ করে আমাদের প্রথম সময়গুলোর কথা ভাবি। তোর সেই মিষ্টি হাসি, চুলে আলতো হাত বোলানো, আর আমার কথা শুনে তোর মুচকি হাসা—এগুলো আমার জীবনের শ্রেষ্ঠ সম্পদ।
+                </p>
+                <p>
+                    এই ডায়েরির প্রতিটা পাতায় আমাদের ভালোবাসার গল্পগুলো সোনার অক্ষরে লেখা থাকবে। তুই শুধু আমার বর্তমান নোস, তুই আমার চিরদিনের ভবিষ্যৎ।
+                </p>
+            </div>
+        </div>
+        <div class="pt-6 border-t border-white/5 flex justify-between items-center text-[9px] tracking-[0.2em] text-white/40 uppercase">
+            <span>— Written by Him</span>
+            <span>Always & Forever</span>
+        </div>
+    </div>
+
+    <!-- 2. Cake Overlay -->
+    <div id="overlay-cake" class="overlay fixed inset-x-0 bottom-0 md:inset-y-0 md:right-0 md:left-auto w-full md:w-[480px] h-[65vh] md:h-full z-30 glass-card p-6 md:p-12 flex flex-col justify-between transform translate-y-full md:translate-y-0 md:translate-x-full transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none rounded-t-[30px] md:rounded-t-none md:rounded-l-[30px]">
+        <div class="overflow-y-auto custom-scroll pr-2 flex-grow">
+            <span class="text-[9px] tracking-[0.4em] text-amber-400 uppercase font-semibold">The Sweetest Wish</span>
+            <h2 class="text-2xl md:text-3xl font-light text-white mt-2 mb-6">A Promise with Every Candle</h2>
+            
+            <div class="border-l-2 border-amber-400/30 pl-4 py-2 mb-6 italic text-gray-300 text-sm leading-relaxed">
+                "আজকের দিনটা শুধু তোমার জন্মদিন নয়, আজ আমার নতুন করে বাঁচার দিন।"
+            </div>
+            
+            <div class="space-y-6 text-sm text-gray-400 leading-relaxed font-light">
+                <p>
+                    এই ছোট্ট ঘরে মোমবাতির আলোয় সাজানো কেকটি সাক্ষী রইল আমাদের সুন্দর ভালোবাসার। ইচ্ছে ছিল তোকে সামনে বসিয়ে এই মোমবাতিগুলো নেভাবো, আর তোর চোখের দিকে তাকিয়ে বলবো—"শুভ জন্মদিন আমার পৃথিবী!"
+                </p>
+                <p>
+                    জীবনে অনেক ঝড়-ঝাপটা আসবে, অনেক ভাঙাগড়ার খেলা চলবে। কিন্তু কথা দিচ্ছি, প্রতিটা জন্মদিনে তোর পাশে এভাবে কেক নিয়ে দাঁড়িয়ে থাকার অধিকারটা আমি কখনো হারাবো না।
+                </p>
+            </div>
+        </div>
+        <div class="pt-6 border-t border-white/5 flex justify-between items-center text-[9px] tracking-[0.2em] text-white/40 uppercase">
+            <span>— Happy Birthday Mitu 🎂</span>
+            <span>Make a Wish!</span>
+        </div>
+    </div>
+
+    <!-- 3. Photo 1 Overlay (The First Meet) -->
+    <div id="overlay-photo1" class="overlay fixed inset-x-0 bottom-0 md:inset-y-0 md:right-0 md:left-auto w-full md:w-[480px] h-[65vh] md:h-full z-30 glass-card p-6 md:p-12 flex flex-col justify-between transform translate-y-full md:translate-y-0 md:translate-x-full transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none rounded-t-[30px] md:rounded-t-none md:rounded-l-[30px]">
+        <div class="overflow-y-auto custom-scroll pr-2 flex-grow">
+            <span class="text-[9px] tracking-[0.4em] text-pink-300 uppercase font-semibold">Memory Frame I</span>
+            <h2 class="text-2xl md:text-3xl font-light text-white mt-2 mb-6">Our First Glance</h2>
+            
+            <div class="relative w-full h-44 bg-gradient-to-tr from-purple-950/40 to-pink-950/40 rounded-2xl border border-white/10 mb-6 flex items-center justify-center overflow-hidden">
+                <!-- Decorative Retro Polaroid Outline -->
+                <div class="text-center p-4">
+                    <i class="fa-solid fa-heart text-pink-400/40 text-4xl mb-3 animate-pulse"></i>
+                    <p class="text-xs text-pink-200 tracking-[0.2em] uppercase font-light">The Magic Instants</p>
+                </div>
+            </div>
+            
+            <div class="space-y-6 text-sm text-gray-400 leading-relaxed font-light">
+                <p>
+                    মনে আছে আমাদের সেই প্রথম দেখা? চারপাশের হাজারো কোলাহলের মাঝেও আমার চোখ দুটো শুধু তোকে খুঁজছিল। যখন তুই প্রথম আমার দিকে তাকিয়ে মুচকি হাসলি, মনের ভেতর যেন বসন্তের হাওয়া বয়ে গেল।
+                </p>
+                <p>
+                    ঐ দিনটার পর থেকে আজ পর্যন্ত আমার প্রতিটি প্রার্থনায় শুধু তোর উপস্থিতি। দেয়ালে ঝোলানো এই ছবিটি আমাদের সেই অসাধারণ শুরুর সাক্ষী।
+                </p>
+            </div>
+        </div>
+        <div class="pt-6 border-t border-white/5 flex justify-between items-center text-[9px] tracking-[0.2em] text-white/40 uppercase">
+            <span>— Day One</span>
+            <span>Where Time Stopped</span>
+        </div>
+    </div>
+
+    <!-- 4. Photo 2 Overlay (Our Laughs) -->
+    <div id="overlay-photo2" class="overlay fixed inset-x-0 bottom-0 md:inset-y-0 md:right-0 md:left-auto w-full md:w-[480px] h-[65vh] md:h-full z-30 glass-card p-6 md:p-12 flex flex-col justify-between transform translate-y-full md:translate-y-0 md:translate-x-full transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none rounded-t-[30px] md:rounded-t-none md:rounded-l-[30px]">
+        <div class="overflow-y-auto custom-scroll pr-2 flex-grow">
+            <span class="text-[9px] tracking-[0.4em] text-purple-300 uppercase font-semibold">Memory Frame II</span>
+            <h2 class="text-2xl md:text-3xl font-light text-white mt-2 mb-6">Echoes of Our Laughter</h2>
+            
+            <div class="relative w-full h-44 bg-gradient-to-tr from-indigo-950/40 to-purple-950/40 rounded-2xl border border-white/10 mb-6 flex items-center justify-center overflow-hidden">
+                <div class="text-center p-4">
+                    <i class="fa-solid fa-face-smile-beam text-purple-300/40 text-4xl mb-3 animate-bounce"></i>
+                    <p class="text-xs text-purple-200 tracking-[0.2em] uppercase font-light">Pure Happiness</p>
+                </div>
+            </div>
+            
+            <div class="space-y-6 text-sm text-gray-400 leading-relaxed font-light">
+                <p>
+                    আমাদের কত পাগলামি, গভীর রাতের খুনসুটি আর কান্নায় জড়ানো হাসিগুলো এই ফ্রেমে বন্দি। আমরা হয়তো পারফেক্ট নই, কিন্তু আমাদের মুহূর্তগুলো নিখাদ।
+                </p>
+                <p>
+                    তোর ঠোঁটের ঐ নির্মল হাসিটার জন্য আমি সারাজীবন সব কিছু ছেড়ে দিতে রাজি। ভালো থাকিস আমার পাগলিটা!
+                </p>
+            </div>
+        </div>
+        <div class="pt-6 border-t border-white/5 flex justify-between items-center text-[9px] tracking-[0.2em] text-white/40 uppercase">
+            <span>— Beautiful Chaos</span>
+            <span>Never Ending Smiles</span>
+        </div>
+    </div>
+
+    <!-- 5. Rose Overlay -->
+    <div id="overlay-rose" class="overlay fixed inset-x-0 bottom-0 md:inset-y-0 md:right-0 md:left-auto w-full md:w-[480px] h-[65vh] md:h-full z-30 glass-card p-6 md:p-12 flex flex-col justify-between transform translate-y-full md:translate-y-0 md:translate-x-full transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none rounded-t-[30px] md:rounded-t-none md:rounded-l-[30px]">
+        <div class="overflow-y-auto custom-scroll pr-2 flex-grow">
+            <span class="text-[9px] tracking-[0.4em] text-red-400 uppercase font-semibold">Symbol of Devotion</span>
+            <h2 class="text-2xl md:text-3xl font-light text-white mt-2 mb-6">The Velvet Rose</h2>
+            
+            <div class="border-l-2 border-red-400/30 pl-4 py-2 mb-6 italic text-gray-300 text-sm leading-relaxed">
+                "গোলাপ শুকিয়ে যায় মিতু, কিন্তু আমাদের ভালোবাসার সুবাস কখনো কমবে না।"
+            </div>
+            
+            <div class="space-y-6 text-sm text-gray-400 leading-relaxed font-light">
+                <p>
+                    টেবিলের ওপর রাখা এই লাল গোলাপটি আমার নিখাদ শ্রদ্ধার বহিঃপ্রকাশ। লাল রঙটা যেমন গভীর, ঠিক তেমনই গভীর আমাদের এই অমলিন বন্ধন।
+                </p>
+                <p>
+                    যখনই এই গোলাপটির দিকে তাকাবে, মনে করবে আমি প্রতি মুহূর্তে শুধু তোমাকেই ভালোবেসে যাচ্ছি। দূর থেকেও আমার সমস্ত হৃদয় জড়িয়ে আছ তুমি।
+                </p>
+            </div>
+        </div>
+        <div class="pt-6 border-t border-white/5 flex justify-between items-center text-[9px] tracking-[0.2em] text-white/40 uppercase">
+            <span>— Red Rose of Passion</span>
+            <span>Smell the Love</span>
+        </div>
+    </div>
+
+    <!-- 6. Window Overlay -->
+    <div id="overlay-window" class="overlay fixed inset-x-0 bottom-0 md:inset-y-0 md:right-0 md:left-auto w-full md:w-[480px] h-[65vh] md:h-full z-30 glass-card p-6 md:p-12 flex flex-col justify-between transform translate-y-full md:translate-y-0 md:translate-x-full transition-transform duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none rounded-t-[30px] md:rounded-t-none md:rounded-l-[30px]">
+        <div class="overflow-y-auto custom-scroll pr-2 flex-grow">
+            <span class="text-[9px] tracking-[0.4em] text-cyan-400 uppercase font-semibold">The Storm Outside</span>
+            <h2 class="text-2xl md:text-3xl font-light text-white mt-2 mb-6">Rainy Window Dreams</h2>
+            
+            <div class="border-l-2 border-cyan-400/30 pl-4 py-2 mb-6 italic text-gray-300 text-sm leading-relaxed">
+                "বাইরে অঝোরে বৃষ্টি ঝরুক, আমাদের হৃদয়ের উষ্ণতায় এই ঘর সবসময় নিরাপদ।"
+            </div>
+            
+            <div class="space-y-6 text-sm text-gray-400 leading-relaxed font-light">
+                <p>
+                    জানালা দিয়ে বাইরে তাকিয়ে দেখো—মেঘে ঢাকা আকাশ আর বৃষ্টির জল স্পর্শ করছে কাঁচের গা। ঠিক এমন একটি বৃষ্টির দিনে আমি সারারাত তোমার হাত ধরে বসে থাকতে চাই।
+                </p>
+                <p>
+                    বাইরে যাই হোক না কেন, জীবনের যেকোনো প্রতিকূল পরিস্থিতিতে আমি তোমার ছাতা হয়ে থাকবো। এই জানালাটি আমাদের আগামী দিনের সোনালী ভোরের স্বপ্ন দেখায়।
+                </p>
+            </div>
+        </div>
+        <div class="pt-6 border-t border-white/5 flex justify-between items-center text-[9px] tracking-[0.2em] text-white/40 uppercase">
+            <span>— Whispers of the Rain</span>
+            <span>Shelter in Each Other</span>
+        </div>
+    </div>
+
+
+    <!-- ==================== THREE.JS & INTERACTION LOGIC ==================== -->
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- GSAP (Greensock) for buttery transitions -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <script>
+        // --- Ambient Sound Synthesizer Fallback ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let isPlaying = false;
+        let oscillator, filter, gainNode;
+
+        function playAmbientSound() {
+            if (isPlaying) return;
+            try {
+                oscillator = audioCtx.createOscillator();
+                filter = audioCtx.createBiquadFilter();
+                gainNode = audioCtx.createGain();
+                
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(85, audioCtx.currentTime); // Cinematic low warm hum
+                
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(300, audioCtx.currentTime);
+                
+                gainNode.gain.setValueAtTime(0.0, audioCtx.currentTime);
+                // Smooth fade-in
+                gainNode.gain.linearRampToValueAtTime(0.12, audioCtx.currentTime + 3);
+                
+                oscillator.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.start();
+                isPlaying = true;
+                document.getElementById('audio-status').innerText = "Vibing Cozy Drone";
+                document.getElementById('play-pause-btn').innerHTML = `<i class="fa-solid fa-pause"></i>`;
+            } catch(e) { console.log(e); }
+        }
+
+        function stopAmbientSound() {
+            if (!isPlaying) return;
+            try {
+                gainNode.gain.linearRampToValueAtTime(0.0, audioCtx.currentTime + 0.5);
+                setTimeout(() => {
+                    oscillator.stop();
+                    isPlaying = false;
+                }, 500);
+                document.getElementById('audio-status').innerText = "Paused";
+                document.getElementById('play-pause-btn').innerHTML = `<i class="fa-solid fa-play"></i>`;
+            } catch(e){}
+        }
+
+        document.getElementById('play-pause-btn').addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (isPlaying) stopAmbientSound(); else playAmbientSound();
+        });
+
+
+        // --- Loader Logic ---
+        let loadProgress = 0;
+        const loaderBar = document.getElementById('loader-bar');
+        const loadInterval = setInterval(() => {
+            loadProgress += Math.random() * 20;
+            if (loadProgress >= 100) {
+                loadProgress = 100;
+                clearInterval(loadInterval);
+                setTimeout(() => {
+                    loaderBar.parentElement.classList.add('opacity-0');
+                    document.getElementById('loading-status').classList.add('opacity-0');
+                    const enterBtn = document.getElementById('enter-btn');
+                    enterBtn.classList.remove('hidden');
+                    setTimeout(() => { enterBtn.classList.remove('opacity-0', 'scale-95'); }, 100);
+                }, 500);
+            }
+            loaderBar.style.width = `${loadProgress}%`;
+        }, 100);
+
+        document.getElementById('enter-btn').addEventListener('click', () => {
+            gsap.to('#loader', {
+                opacity: 0,
+                duration: 2,
+                ease: "power2.out",
+                onComplete: () => {
+                    document.getElementById('loader').style.display = 'none';
+                    document.getElementById('top-branding').classList.remove('opacity-0', '-translate-y-4');
+                    document.getElementById('music-player').classList.remove('opacity-0', 'translate-x-12');
+                    document.getElementById('interaction-prompt').classList.remove('opacity-0');
+                }
+            });
+            playAmbientSound();
+            introCameraAnimation();
+        });
+
+
+        // --- Cursor Tracking (Desktop Only) ---
+        const cursor = document.getElementById('custom-cursor');
+        const dot = document.getElementById('custom-cursor-dot');
+        let mouseX = 0, mouseY = 0;
+        let cursorX = 0, cursorY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            if (dot) {
+                dot.style.left = `${mouseX}px`;
+                dot.style.top = `${mouseY}px`;
+            }
+        });
+
+        function animateCursor() {
+            if (cursor) {
+                let dx = mouseX - cursorX;
+                let dy = mouseY - cursorY;
+                cursorX += dx * 0.15;
+                cursorY += dy * 0.15;
+                cursor.style.left = `${cursorX}px`;
+                cursor.style.top = `${cursorY}px`;
+            }
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+
+        // --- Three.js Engine Setup ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x030305);
+        scene.fog = new THREE.FogExp2(0x030305, 0.06);
+
+        const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 4, 9); // Cinematic overview position
+
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('webgl'), antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.0;
+
+
+        // --- Lights & Cozy Atmosphere ---
+        const ambientLight = new THREE.AmbientLight(0x0d0d1a, 0.5);
+        scene.add(ambientLight);
+
+        // Candlelight: Warm orange light
+        const candleLight = new THREE.PointLight(0xff7733, 2.8, 12);
+        candleLight.position.set(0, 0.9, 0);
+        candleLight.castShadow = true;
+        scene.add(candleLight);
+
+        // Soft pink/purple fill lights for romantic depth
+        const fillLight1 = new THREE.PointLight(0xff4488, 0.8, 8);
+        fillLight1.position.set(-2, 1, 1);
+        scene.add(fillLight1);
+
+        const fillLight2 = new THREE.PointLight(0x8844ff, 0.8, 8);
+        fillLight2.position.set(2, 1, 1);
+        scene.add(fillLight2);
+
+        // Moonlight from the window
+        const moonLight = new THREE.DirectionalLight(0x4a6fa5, 1.8);
+        moonLight.position.set(-8, 5, -3);
+        scene.add(moonLight);
+
+
+        // --- Cozy Room Modeling ---
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x06060c, roughness: 0.9 });
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x030306, roughness: 0.8 });
+        const deskMat = new THREE.MeshStandardMaterial({ color: 0x120c0a, roughness: 0.7, metalness: 0.1 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.2, metalness: 0.9 });
+        const greenMat = new THREE.MeshStandardMaterial({ color: 0x1a3311, roughness: 0.8 });
+        const redMat = new THREE.MeshStandardMaterial({ color: 0x8f0f1d, roughness: 0.6 });
+
+        // Build walls and floor
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -1.2;
+        scene.add(floor);
+
+        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(16, 10), wallMat);
+        backWall.position.set(0, 3.8, -6);
+        scene.add(backWall);
+
+        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(16, 10), wallMat);
+        leftWall.position.set(-8, 3.8, 0);
+        leftWall.rotation.y = Math.PI / 2;
+        scene.add(leftWall);
+
+
+        // --- Cozy Table / Desk ---
+        const tableGroup = new THREE.Group();
+        tableGroup.position.set(0, -0.2, 0);
+        scene.add(tableGroup);
+
+        const deskTop = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.1, 2.2), deskMat);
+        deskTop.position.set(0, 0, 0);
+        tableGroup.add(deskTop);
+
+        const legGeo = new THREE.CylinderGeometry(0.06, 0.04, 1.1);
+        const legPositions = [
+            [-1.9, -0.55, 0.9],
+            [1.9, -0.55, 0.9],
+            [-1.9, -0.55, -0.9],
+            [1.9, -0.55, -0.9]
+        ];
+        legPositions.forEach(pos => {
+            const leg = new THREE.Mesh(legGeo, deskMat);
+            leg.position.set(...pos);
+            tableGroup.add(leg);
+        });
+
+
+        // --- HIGH DETAILED INTERACTIVE MODELS ---
+        const interactiveGroup = new THREE.Group();
+        scene.add(interactiveGroup);
+
+        // 1. DIARY
+        const diary = new THREE.Group();
+        diary.name = "diary";
+        const coverBack = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.03, 0.75), new THREE.MeshStandardMaterial({ color: 0x4a121d, roughness: 0.4 }));
+        const bookPages = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.04, 0.72), new THREE.MeshStandardMaterial({ color: 0xfaeed6, roughness: 0.8 }));
+        bookPages.position.y = 0.015;
+        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.01, 0.8), goldMat);
+        ribbon.position.set(0.05, 0.02, 0.05);
+        diary.add(coverBack, bookPages, ribbon);
+        diary.position.set(-1.1, -0.1, 0.2);
+        diary.rotation.y = 0.25;
+        interactiveGroup.add(diary);
+
+        // 2. CANDLE ON DESK
+        const candle = new THREE.Group();
+        candle.name = "candle";
+        const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.03, 16), goldMat);
+        const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.35, 16), new THREE.MeshStandardMaterial({ color: 0xfdfbf7, roughness: 0.1 }));
+        wax.position.y = 0.18;
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 8), new THREE.MeshBasicMaterial({ color: 0xff8833 }));
+        flame.position.y = 0.4;
+        candle.add(holder, wax, flame);
+        candle.position.set(0, -0.1, 0.4);
+        interactiveGroup.add(candle);
+
+        // 3. RETRO BIRTHDAY CAKE
+        const cake = new THREE.Group();
+        cake.name = "cake";
+        
+        // Platter
+        const platter = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.02, 32), goldMat);
+        cake.add(platter);
+        
+        // Base Cake
+        const sponge = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.5, 0.32, 32), new THREE.MeshStandardMaterial({ color: 0xfbf0e5, roughness: 0.3 }));
+        sponge.position.y = 0.17;
+        cake.add(sponge);
+
+        // Pink Frosting Layer / Swirls
+        const frosting = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 12, 32), new THREE.MeshStandardMaterial({ color: 0xffa3b1, roughness: 0.5 }));
+        frosting.rotation.x = Math.PI / 2;
+        frosting.position.y = 0.33;
+        cake.add(frosting);
+
+        // Tiny Strawberries on top
+        const berryGeo = new THREE.SphereGeometry(0.03, 8, 8);
+        for(let i=0; i<8; i++) {
+            const angle = (i / 8) * Math.PI * 2;
+            const berry = new THREE.Mesh(berryGeo, redMat);
+            berry.position.set(Math.cos(angle) * 0.3, 0.36, Math.sin(angle) * 0.3);
+            cake.add(berry);
+        }
+
+        // Candle in the center of the cake
+        const cakeCandle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.15), new THREE.MeshStandardMaterial({ color: 0x88ccff }));
+        cakeCandle.position.set(0, 0.4, 0);
+        const cakeFlame = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.05, 8), new THREE.MeshBasicMaterial({ color: 0xffaa44 }));
+        cakeFlame.position.set(0, 0.5, 0);
+        cake.add(cakeCandle, cakeFlame);
+
+        cake.position.set(0.9, -0.1, -0.1);
+        cake.rotation.y = -0.5;
+        interactiveGroup.add(cake);
+
+        // 4. DETAILED VELVET ROSE
+        const rose = new THREE.Group();
+        rose.name = "rose";
+        
+        // Curved Stem
+        const stemCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0.1, 0.05, -0.1),
+            new THREE.Vector3(0.2, 0.12, -0.15),
+            new THREE.Vector3(0.35, 0.18, -0.1)
+        ]);
+        const stemGeo = new THREE.TubeGeometry(stemCurve, 20, 0.012, 8, false);
+        const stem = new THREE.Mesh(stemGeo, greenMat);
+        rose.add(stem);
+
+        // Petals (layered spheres for beautiful dense rose bud look)
+        const budCenter = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), redMat);
+        budCenter.position.set(0.35, 0.18, -0.1);
+        rose.add(budCenter);
+
+        for (let i = 0; i < 6; i++) {
+            const petal = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 12), new THREE.MeshStandardMaterial({ color: 0x7c0a17, roughness: 0.5 }));
+            const angle = (i / 6) * Math.PI * 2;
+            petal.position.set(
+                0.35 + Math.cos(angle) * 0.03,
+                0.19,
+                -0.1 + Math.sin(angle) * 0.03
+            );
+            rose.add(petal);
+        }
+        
+        rose.position.set(-0.7, -0.1, -0.5);
+        interactiveGroup.add(rose);
+
+
+        // --- WALL FRAMES (THEIR MEMORIES) ---
+        // Frame 1: First Glance
+        const photo1 = new THREE.Group();
+        photo1.name = "photo1";
+        const backing1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.0, 0.04), goldMat);
+        const innerImg1 = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), new THREE.MeshStandardMaterial({ color: 0x12121e }));
+        innerImg1.position.z = 0.021;
+        photo1.add(backing1, innerImg1);
+        photo1.position.set(-1.8, 2.5, -5.9);
+        interactiveGroup.add(photo1);
+
+        // Frame 2: Our Laughs
+        const photo2 = new THREE.Group();
+        photo2.name = "photo2";
+        const backing2 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.0, 0.04), goldMat);
+        const innerImg2 = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), new THREE.MeshStandardMaterial({ color: 0x18121e }));
+        innerImg2.position.z = 0.021;
+        photo2.add(backing2, innerImg2);
+        photo2.position.set(1.8, 2.5, -5.9);
+        interactiveGroup.add(photo2);
+
+
+        // --- WINDOW WITH STREAMING RAIN ---
+        const windowFrame = new THREE.Group();
+        windowFrame.name = "window";
+        const paneOuter = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.5, 2.5), new THREE.MeshStandardMaterial({ color: 0x0a0a0f, roughness: 0.9 }));
+        windowFrame.add(paneOuter);
+        windowFrame.position.set(-7.9, 2.6, 0);
+        interactiveGroup.add(windowFrame);
+
+        // Beautiful Glowing Moon Outside Window
+        const moonGeo = new THREE.SphereGeometry(1.2, 32, 32);
+        const moonMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const moon = new THREE.Mesh(moonGeo, moonMat);
+        moon.position.set(-20, 6, -3);
+        scene.add(moon);
+
+
+        // --- COZY RAIN PARTICLES OUTSIDE WINDOW ---
+        const rainCount = 180;
+        const rainGeo = new THREE.BufferGeometry();
+        const rainPositions = new Float32Array(rainCount * 3);
+        const rainSpeeds = [];
+
+        for(let i=0; i < rainCount; i++) {
+            rainPositions[i*3] = -9 - Math.random() * 5; // Left of the window outside
+            rainPositions[i*3+1] = 1 + Math.random() * 8;
+            rainPositions[i*3+2] = (Math.random() - 0.5) * 8;
+
+            rainSpeeds.push(Math.random() * 0.1 + 0.12);
+        }
+
+        rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+        const rainMat = new THREE.PointsMaterial({
+            color: 0x5a7ca5,
+            size: 0.05,
+            transparent: true,
+            opacity: 0.7
+        });
+        const rainSystem = new THREE.Points(rainGeo, rainMat);
+        scene.add(rainSystem);
+
+
+        // --- FLOATING CELESTIAL GLOW FLYING PARTICLES ---
+        const firefliesCount = 60;
+        const fireflyGeo = new THREE.BufferGeometry();
+        const fireflyPositions = new Float32Array(firefliesCount * 3);
+        const fireflyVelocities = [];
+
+        for(let i=0; i < firefliesCount * 3; i += 3) {
+            fireflyPositions[i] = (Math.random() - 0.5) * 8;
+            fireflyPositions[i+1] = Math.random() * 3.5;
+            fireflyPositions[i+2] = (Math.random() - 0.5) * 8;
+
+            fireflyVelocities.push({
+                x: (Math.random() - 0.5) * 0.004,
+                y: Math.random() * 0.002 + 0.001,
+                z: (Math.random() - 0.5) * 0.004
+            });
+        }
+        fireflyGeo.setAttribute('position', new THREE.BufferAttribute(fireflyPositions, 3));
+        const fireflyMat = new THREE.PointsMaterial({
+            color: 0xffb8c6,
+            size: 0.06,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+        const fireflies = new THREE.Points(fireflyGeo, fireflyMat);
+        scene.add(fireflies);
+
+
+        // --- CAMERA CINEMATIC SYSTEM ---
+        let activeFocus = null;
+
+        // Configuration mapping for focused objects
+        const focusPoints = {
+            diary: { pos: { x: -0.9, y: 0.4, z: 1.0 }, target: { x: -1.1, y: -0.1, z: 0.2 }, label: 'hotspot-diary' },
+            cake: { pos: { x: 0.6, y: 0.5, z: 0.8 }, target: { x: 0.9, y: -0.1, z: -0.1 }, label: 'hotspot-cake' },
+            photo1: { pos: { x: -1.8, y: 2.5, z: -4.0 }, target: { x: -1.8, y: 2.5, z: -5.9 }, label: 'hotspot-photo1' },
+            photo2: { pos: { x: 1.8, y: 2.5, z: -4.0 }, target: { x: 1.8, y: 2.5, z: -5.9 }, label: 'hotspot-photo2' },
+            rose: { pos: { x: -0.6, y: 0.2, z: -0.1 }, target: { x: -0.7, y: -0.1, z: -0.5 }, label: 'hotspot-rose' },
+            window: { pos: { x: -6.0, y: 2.5, z: 0.5 }, target: { x: -7.9, y: 2.6, z: 0 }, label: 'hotspot-window' },
+            candle: { pos: { x: 0, y: 0.4, z: 1.1 }, target: { x: 0, y: -0.1, z: 0.4 } }
+        };
+
+        function introCameraAnimation() {
+            // Smoothly glide camera from zoomed-out ceiling down to cozy desk view
+            gsap.to(camera.position, {
+                x: 0,
+                y: 1.8,
+                z: 4.8,
+                duration: 4.5,
+                ease: "power2.out"
+            });
+            let dummyTarget = { x: 0, y: 1.5, z: 0 };
+            gsap.to(dummyTarget, {
+                x: 0,
+                y: 0.8,
+                z: 0,
+                duration: 4.5,
+                ease: "power2.out",
+                onUpdate: () => {
+                    camera.lookAt(dummyTarget.x, dummyTarget.y, dummyTarget.z);
+                },
+                onComplete: () => {
+                    // Reveal interaction spots
+                    document.querySelectorAll('.hotspot-label').forEach(el => el.classList.remove('hidden'));
+                }
+            });
+        }
+
+        // Trigger Object zoom & text presentation
+        function triggerObjectClick(objName) {
+            const config = focusPoints[objName];
+            if (!config) return;
+
+            activeFocus = objName;
+
+            // Hide the pulsing labels so they don't block the beautiful close-up
+            document.querySelectorAll('.hotspot-label').forEach(el => el.classList.add('hidden'));
+            document.getElementById('interaction-prompt').classList.add('opacity-0');
+
+            // Play delicate sound feedback
+            playChime(550, 0.15);
+
+            // GSAP Camera movement
+            gsap.to(camera.position, {
+                x: config.pos.x,
+                y: config.pos.y,
+                z: config.pos.z,
+                duration: 2.5,
+                ease: "power3.inOut"
+            });
+
+            let currentT = { x: 0, y: 0.8, z: 0 };
+            gsap.to(currentT, {
+                x: config.target.x,
+                y: config.target.y,
+                z: config.target.z,
+                duration: 2.5,
+                ease: "power3.inOut",
+                onUpdate: () => {
+                    camera.lookAt(currentT.x, currentT.y, currentT.z);
+                },
+                onComplete: () => {
+                    // Slide out corresponding Overlay
+                    const activeOverlay = document.getElementById(`overlay-${objName}`);
+                    if (activeOverlay) {
+                        activeOverlay.classList.remove('pointer-events-none');
+                        // Responsive check
+                        if (window.innerWidth < 768) {
+                            activeOverlay.style.transform = 'translateY(0)';
+                        } else {
+                            activeOverlay.style.transform = 'translateX(0)';
+                        }
+                    }
+                    // Show Back / Look Around Button
+                    const backBtn = document.getElementById('back-btn');
+                    backBtn.classList.remove('pointer-events-none');
+                    backBtn.style.opacity = '1';
+
+                    // If clicked window, active physical dripping overlay on screen
+                    if (objName === 'window') {
+                        document.getElementById('rain-screen').style.opacity = '0.35';
+                    }
+                }
+            });
+        }
+
+        // Reset camera / Look Around Room
+        document.getElementById('back-btn').addEventListener('click', () => {
+            if (!activeFocus) return;
+
+            // Hide active screens & overlays
+            document.getElementById('rain-screen').style.opacity = '0';
+            document.querySelectorAll('.overlay').forEach(overlay => {
+                overlay.classList.add('pointer-events-none');
+                if (window.innerWidth < 768) {
+                    overlay.style.transform = 'translateY(100%)';
+                } else {
+                    overlay.style.transform = 'translateX(100%)';
+                }
+            });
+
+            const backBtn = document.getElementById('back-btn');
+            backBtn.classList.add('pointer-events-none');
+            backBtn.style.opacity = '0';
+
+            // Reset camera back to overview
+            gsap.to(camera.position, {
+                x: 0,
+                y: 1.8,
+                z: 4.8,
+                duration: 2.5,
+                ease: "power3.out"
+            });
+
+            let currentT = { ...focusPoints[activeFocus].target };
+            gsap.to(currentT, {
+                x: 0,
+                y: 0.8,
+                z: 0,
+                duration: 2.5,
+                ease: "power3.out",
+                onUpdate: () => {
+                    camera.lookAt(currentT.x, currentT.y, currentT.z);
+                },
+                onComplete: () => {
+                    activeFocus = null;
+                    // Bring back pulsing markers
+                    document.querySelectorAll('.hotspot-label').forEach(el => el.classList.remove('hidden'));
+                    document.getElementById('interaction-prompt').classList.remove('opacity-0');
+                }
+            });
+        });
+
+
+        // --- Hotspot Coordinates projection to 2D Screen Space ---
+        const raycaster = new THREE.Raycaster();
+        const tempV = new THREE.Vector3();
+
+        function updateHotspotPositions() {
+            if (activeFocus) return; // Don't overlay hotspots when zoomed in
+
+            const pointsMap = [
+                { id: 'hotspot-diary', pos: new THREE.Vector3(-1.1, 0.1, 0.2) },
+                { id: 'hotspot-cake', pos: new THREE.Vector3(0.9, 0.4, -0.1) },
+                { id: 'hotspot-photo1', pos: new THREE.Vector3(-1.8, 2.5, -5.7) },
+                { id: 'hotspot-photo2', pos: new THREE.Vector3(1.8, 2.5, -5.7) },
+                { id: 'hotspot-rose', pos: new THREE.Vector3(-0.5, 0.1, -0.4) },
+                { id: 'hotspot-window', pos: new THREE.Vector3(-7.5, 2.6, 0) }
+            ];
+
+            pointsMap.forEach(pt => {
+                tempV.copy(pt.pos);
+                tempV.project(camera);
+
+                // If behind camera, hide it
+                if (tempV.z > 1) {
+                    document.getElementById(pt.id).style.display = 'none';
+                    return;
+                }
+
+                const x = (tempV.x *  .5 + .5) * window.innerWidth;
+                const y = (tempV.y * -.5 + .5) * window.innerHeight;
+
+                const el = document.getElementById(pt.id);
+                if (el) {
+                    el.style.display = 'block';
+                    el.style.left = `${x}px`;
+                    el.style.top = `${y}px`;
+                }
+            });
+        }
+
+
+        // --- Micro Audio Synth Chime ---
+        function playChime(freq, dur) {
+            try {
+                let osc = audioCtx.createOscillator();
+                let gn = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gn.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                osc.connect(gn);
+                gn.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + dur);
+            } catch(e){}
+        }
+
+
+        // --- Window Resize & Responsive adjust ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+
+        // --- Core Animation loop ---
+        const clock = new THREE.Clock();
+        const mouse = new THREE.Vector2();
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsed = clock.getElapsedTime();
+
+            // 1. Cozy candle flicker
+            candleLight.intensity = 2.4 + Math.sin(elapsed * 15) * 0.4 + Math.random() * 0.15;
+            flame.scale.set(
+                1 + Math.sin(elapsed * 25) * 0.1,
+                1 + Math.cos(elapsed * 20) * 0.15,
+                1 + Math.sin(elapsed * 25) * 0.1
+            );
+            cakeFlame.scale.set(
+                1 + Math.cos(elapsed * 22) * 0.08,
+                1 + Math.sin(elapsed * 18) * 0.12,
+                1 + Math.cos(elapsed * 22) * 0.08
+            );
+
+            // 2. Slow moving decorative elements
+            diary.position.y = -0.1 + Math.sin(elapsed * 1.5) * 0.015;
+            cake.position.y = -0.1 + Math.cos(elapsed * 1.2) * 0.012;
+            rose.rotation.y = Math.sin(elapsed * 0.8) * 0.05;
+
+            // 3. Fireflies drift animation
+            const firefliesArray = fireflies.geometry.attributes.position.array;
+            for(let i=0; i < firefliesCount; i++) {
+                const i3 = i * 3;
+                firefliesArray[i3] += fireflyVelocities[i].x;
+                firefliesArray[i3+1] += fireflyVelocities[i].y;
+                firefliesArray[i3+2] += fireflyVelocities[i].z;
+
+                if (firefliesArray[i3+1] > 4) firefliesArray[i3+1] = 0;
+            }
+            fireflies.geometry.attributes.position.needsUpdate = true;
+
+            // 4. Rain dripping outside window
+            const rainPos = rainSystem.geometry.attributes.position.array;
+            for(let i=0; i < rainCount; i++) {
+                rainPos[i*3+1] -= rainSpeeds[i];
+                if (rainPos[i*3+1] < 0.5) rainPos[i*3+1] = 6;
+            }
+            rainSystem.geometry.attributes.position.needsUpdate = true;
+
+            // 5. Idle parallax when camera not zoomed in
+            if (!activeFocus) {
+                camera.position.x += (mouse.x * 0.35 - camera.position.x) * 0.02;
+                camera.position.y += (mouse.y * 0.25 + 1.8 - camera.position.y) * 0.02;
+                camera.lookAt(0, 0.8, 0);
+            }
+
+            // Update hotspot overlays
+            updateHotspotPositions();
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+    </script>
+</body>
+</html>

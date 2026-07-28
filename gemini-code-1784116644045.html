@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Mitu — A Journey Through Our Hearts</title>
+    <!-- Tailwind CSS for styling UI overlays -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Luxury Typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Montserrat:wght@200;400;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #06070A;
+            font-family: 'Montserrat', sans-serif;
+            user-select: none;
+        }
+        h1, h2, h3, .cinzel {
+            font-family: 'Cinzel', serif;
+        }
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        /* Custom Glowing Cursor */
+        #custom-cursor {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 184, 198, 0.8);
+            border-radius: 50%;
+            position: fixed;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 9999;
+            transition: width 0.3s, height 0.3s, background-color 0.3s;
+        }
+        #custom-cursor-dot {
+            width: 4px;
+            height: 4px;
+            background-color: #FFB8C6;
+            border-radius: 50%;
+            position: fixed;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 9999;
+        }
+        /* Glassmorphism Classes */
+        .glass-card {
+            background: rgba(6, 7, 10, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        /* Animated Gradients */
+        .glow-text {
+            background: linear-gradient(135deg, #FFF, #FFB8C6, #D4AF37);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        /* Hide scrollbars for overlays */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Custom Cursor -->
+    <div id="custom-cursor"></div>
+    <div id="custom-cursor-dot"></div>
+
+    <!-- 1. CINEMATIC LOADING SCREEN -->
+    <div id="loader" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#06070A] text-white px-6">
+        <div class="text-center max-w-xl">
+            <h1 class="text-3xl md:text-5xl font-light tracking-[0.2em] mb-4 glow-text uppercase opacity-0 transition-opacity duration-1000" id="loader-title">
+                Project Mitu
+            </h1>
+            <p class="text-xs md:text-sm text-gray-400 tracking-[0.3em] uppercase mb-12 opacity-0 transition-opacity duration-1000 delay-300" id="loader-subtitle">
+                A Journey Through Our Hearts
+            </p>
+            
+            <div class="relative w-48 h-[1px] bg-white/10 mx-auto overflow-hidden rounded-full mb-8">
+                <div id="loader-bar" class="absolute top-0 left-0 h-full w-0 bg-gradient-to-r from-purple-500 via-pink-400 to-amber-200 transition-all duration-300"></div>
+            </div>
+            
+            <button id="enter-btn" class="hidden px-8 py-3 rounded-full border border-pink-300/30 text-xs tracking-[0.2em] uppercase text-pink-200 hover:bg-pink-300/10 hover:border-pink-300/60 transition-all duration-500 scale-95 opacity-0">
+                Enter Dream Room
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. MAIN 3D WEBGL CANVAS -->
+    <canvas id="webgl"></canvas>
+
+    <!-- 3. INTERACTION PROMPT (BOTTOM MIDDLE) -->
+    <div id="interaction-prompt" class="fixed bottom-12 left-1/2 -translate-x-1/2 z-10 pointer-events-none text-center transition-all duration-1000 opacity-0 transform translate-y-4">
+        <p class="text-[10px] tracking-[0.4em] text-white/50 uppercase mb-2">Hover or click items to explore</p>
+        <div class="w-1 h-8 bg-gradient-to-b from-pink-300/50 to-transparent mx-auto animate-bounce"></div>
+    </div>
+
+    <!-- 4. FLOATING MUSIC PLAYER -->
+    <div id="music-player" class="fixed top-6 right-6 z-20 glass-card px-4 py-3 rounded-2xl flex items-center gap-4 transition-all duration-700 opacity-0 translate-x-12">
+        <button id="play-pause-btn" class="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center border border-white/10 text-pink-200 text-sm transition-all duration-300">
+            <i class="fa-solid fa-play"></i>
+        </button>
+        <div>
+            <p class="text-[10px] tracking-[0.15em] text-pink-200 font-semibold uppercase">Memory Symphony</p>
+            <p class="text-[8px] tracking-[0.1em] text-gray-400 uppercase mt-0.5" id="audio-status">Paused</p>
+        </div>
+    </div>
+
+    <!-- 5. INTERACTIVE CONTENT OVERLAYS -->
+    <!-- Back Button (Shown when zoomed in) -->
+    <button id="back-btn" class="fixed top-6 left-6 z-30 glass-card px-6 py-3 rounded-full text-xs tracking-[0.2em] text-white/70 uppercase hover:text-pink-200 hover:border-pink-300/40 transition-all duration-500 opacity-0 pointer-events-none">
+        <i class="fa-solid fa-arrow-left mr-2"></i> Look Around
+    </button>
+
+    <!-- Overlay: The Diary -->
+    <div id="overlay-diary" class="overlay fixed inset-y-0 right-0 w-full md:w-[450px] z-20 glass-card p-10 flex flex-col justify-between transform translate-x-full transition-transform duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)] pointer-events-none">
+        <div class="overflow-y-auto no-scrollbar pr-2">
+            <span class="text-[9px] tracking-[0.4em] text-pink-400 uppercase">Chapter I</span>
+            <h2 class="text-3xl font-light text-white mt-2 mb-6">The Golden Pages</h2>
+            <div class="border-b border-white/10 pb-6 mb-6">
+                <p class="text-sm text-gray-300 leading-relaxed italic">
+                    "আজ থেকে শুরু হলো আমাদের একটা নতুন ডায়রি। যেখানে প্রতিটি পাতায় কেবল আমাদের না বলা কথা, কিছু খুনসুটি আর এক আকাশ ভালোবাসা জমা থাকবে।"
+                </p>
+            </div>
+            <div class="space-y-6 text-xs text-gray-400 leading-relaxed">
+                <p>
+                    জানিস মিতু, তোকে প্রথম যেদিন দেখেছিলাম, মনে হয়েছিল পৃথিবীর সব কোলাহল যেন এক মুহূর্তে শান্ত হয়ে গেছে। সেই প্রথম হাসির শব্দটা আজও আমার কানে এক অদ্ভুত সুরের মতো বাজে।
+                </p>
+                <p>
+                    এই ঘরের প্রতিটি কোণে লুকিয়ে আছে আমাদের হাজারটা স্মৃতির টুকরো। যখনই খুব একা লাগে, এই ডায়েরিটা খুলে বসি। এর প্রতিটি শব্দে আমি তোকে খুঁজে পাই।
+                </p>
+            </div>
+        </div>
+        <p class="text-[9px] tracking-[0.2em] text-white/30 uppercase mt-8">— Written with love, forever.</p>
+    </div>
+
+    <!-- Overlay: Photo Frame -->
+    <div id="overlay-photo" class="overlay fixed inset-y-0 right-0 w-full md:w-[450px] z-20 glass-card p-10 flex flex-col justify-between transform translate-x-full transition-transform duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)] pointer-events-none">
+        <div>
+            <span class="text-[9px] tracking-[0.4em] text-amber-400 uppercase">Captured Moments</span>
+            <h2 class="text-3xl font-light text-white mt-2 mb-6">Frozen in Time</h2>
+            
+            <!-- Beautiful Polaroids / Slides -->
+            <div class="space-y-6">
+                <div class="bg-white/5 p-3 rounded-xl border border-white/10 transform rotate-1 hover:rotate-0 transition-all duration-500">
+                    <div class="w-full h-48 bg-gradient-to-tr from-purple-900/50 to-pink-900/50 rounded-lg flex items-center justify-center overflow-hidden relative">
+                        <i class="fa-regular fa-image text-white/20 text-4xl"></i>
+                        <span class="absolute text-[10px] tracking-wider text-pink-200">Our First Selfie 📸</span>
+                    </div>
+                    <p class="text-[10px] text-gray-400 text-center mt-3 tracking-widest uppercase">DHAKA, 2024</p>
+                </div>
+            </div>
+        </div>
+        <p class="text-[9px] tracking-[0.2em] text-white/30 uppercase mt-8">Memory Lane is a beautiful path.</p>
+    </div>
+
+    <!-- Overlay: Letter -->
+    <div id="overlay-letter" class="overlay fixed inset-y-0 right-0 w-full md:w-[450px] z-20 glass-card p-10 flex flex-col justify-between transform translate-x-full transition-transform duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)] pointer-events-none">
+        <div class="overflow-y-auto no-scrollbar pr-2">
+            <span class="text-[9px] tracking-[0.4em] text-pink-300 uppercase">A Hidden Note</span>
+            <h2 class="text-3xl font-light text-white mt-2 mb-6">My Heart to Yours</h2>
+            <div class="text-sm text-gray-300 leading-relaxed font-light space-y-6">
+                <p class="italic">"আমার প্রিয়তম মিতু,"</p>
+                <p>
+                    যদি কখনো মেঘলা আকাশে চাঁদ হারিয়ে যায়, মনে রেখ এই ঘরের জানালা দিয়ে সবসময় এক ফালি আলো তোর জন্য অপেক্ষা করবে। আমি হয়তো সবসময় নিখুঁত নই, কিন্তু তোকে ভালোবাসার ক্ষেত্রে আমার কোনো কমতি ছিল না, আর কখনো থাকবেও না।
+                </p>
+                <p>
+                    তুই আমার জীবনের সেই বসন্ত, যা আসার পর শুকনো ডালেও ফুল ফুটতে শুরু করেছে। শুভ জন্মদিন আমার রাজকন্যা! 🌹
+                </p>
+            </div>
+        </div>
+        <p class="text-[10px] tracking-[0.2em] text-pink-300 uppercase mt-8">— Yours, and yours only.</p>
+    </div>
+
+    <!-- Overlay: Locked Door -->
+    <div id="overlay-door" class="overlay fixed inset-y-0 right-0 w-full md:w-[450px] z-20 glass-card p-10 flex flex-col justify-between transform translate-x-full transition-transform duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)] pointer-events-none">
+        <div>
+            <span class="text-[9px] tracking-[0.4em] text-red-400 uppercase">The Future Realm</span>
+            <h2 class="text-3xl font-light text-white mt-2 mb-4">The Locked Door</h2>
+            <p class="text-xs text-gray-400 leading-relaxed mb-8">
+                এই দরজাটি আমাদের ভবিষ্যতের দিকে নিয়ে যায়। এটি খুলতে একটি বিশেষ চাবির (বা পাসকোডের) প্রয়োজন।
+            </p>
+            
+            <div class="space-y-4">
+                <input type="password" id="door-key" placeholder="Enter secret code..." class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-pink-300/50 tracking-widest">
+                <button id="unlock-btn" class="w-full py-3 bg-gradient-to-r from-pink-500 to-purple-600 rounded-xl text-xs tracking-[0.2em] uppercase font-semibold hover:opacity-90 transition-opacity text-white">
+                    Unlock Future
+                </button>
+                <p id="door-error" class="text-[10px] text-red-400 text-center uppercase tracking-wider hidden">Wrong passcode. Hint: Her Birthday! (DDMM)</p>
+            </div>
+        </div>
+        <p class="text-[9px] tracking-[0.2em] text-white/30 uppercase mt-8">What lies ahead is more beautiful.</p>
+    </div>
+
+    <!-- Custom Future Reveal (Behind the Door) -->
+    <div id="future-reveal" class="fixed inset-0 bg-black/95 z-50 flex flex-col items-center justify-center text-center p-6 hidden">
+        <div class="max-w-2xl">
+            <span class="text-[10px] tracking-[0.6em] text-amber-400 uppercase mb-4 block">The Portal is Open</span>
+            <h1 class="text-4xl md:text-6xl text-white font-light mb-6 tracking-wide">Our Forever Journey</h1>
+            <p class="text-sm md:text-base text-gray-300 leading-relaxed mb-12 max-w-lg mx-auto">
+                তুমি সফলভাবে আমাদের ভবিষ্যতের দরজাটি খুলেছ। সামনের দিনগুলোতে আমরা একসাথে নতুন নতুন স্বপ্ন বুনবো, হাত ধরে পাড়ি দেবো অনন্ত পথ। ❤️
+            </p>
+            <button id="close-future-btn" class="px-8 py-3 border border-white/20 rounded-full text-xs tracking-[0.2em] text-white/80 uppercase hover:bg-white/10 transition-all">
+                Return to Room
+            </button>
+        </div>
+    </div>
+
+
+    <!-- ==================== THREE.JS & EXPERIENCE SCRIPT ==================== -->
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- GSAP for Smooth Animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <script>
+        // --- 1. Audio Setup ---
+        // Creating an aesthetic synthesizer chord fallback since we can't play raw files without user-upload easily
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let isPlaying = false;
+        let oscillator, gainNode;
+
+        function playAmbientSound() {
+            if (isPlaying) return;
+            try {
+                oscillator = audioCtx.createOscillator();
+                gainNode = audioCtx.createGain();
+                
+                oscillator.type = 'triangle';
+                oscillator.frequency.setValueAtTime(110, audioCtx.currentTime); // Soft deep warm bass
+                
+                // Add tiny frequency sweep for celestial dreamlike vibe
+                oscillator.frequency.linearRampToValueAtTime(115, audioCtx.currentTime + 10);
+                
+                gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime); // Low volume ambient drone
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.start();
+                isPlaying = true;
+                document.getElementById('audio-status').innerText = "Playing Dream Drone";
+                document.getElementById('play-pause-btn').innerHTML = `<i class="fa-solid fa-pause"></i>`;
+            } catch(e) {
+                console.log("Audio play deferred");
+            }
+        }
+
+        function stopAmbientSound() {
+            if (!isPlaying) return;
+            oscillator.stop();
+            isPlaying = false;
+            document.getElementById('audio-status').innerText = "Paused";
+            document.getElementById('play-pause-btn').innerHTML = `<i class="fa-solid fa-play"></i>`;
+        }
+
+        document.getElementById('play-pause-btn').addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (isPlaying) stopAmbientSound(); else playAmbientSound();
+        });
+
+
+        // --- 2. Loader Sequencing ---
+        setTimeout(() => {
+            document.getElementById('loader-title').classList.remove('opacity-0');
+        }, 300);
+        setTimeout(() => {
+            document.getElementById('loader-subtitle').classList.remove('opacity-0');
+        }, 700);
+
+        // Progress Animation Simulate
+        let progress = 0;
+        const loaderBar = document.getElementById('loader-bar');
+        const interval = setInterval(() => {
+            progress += Math.random() * 15;
+            if (progress >= 100) {
+                progress = 100;
+                clearInterval(interval);
+                setTimeout(() => {
+                    loaderBar.parentElement.classList.add('opacity-0');
+                    const enterBtn = document.getElementById('enter-btn');
+                    enterBtn.classList.remove('hidden');
+                    setTimeout(() => {
+                        enterBtn.classList.remove('opacity-0', 'scale-95');
+                    }, 50);
+                }, 400);
+            }
+            loaderBar.style.width = `${progress}%`;
+        }, 150);
+
+        document.getElementById('enter-btn').addEventListener('click', () => {
+            // Fade out loader
+            gsap.to('#loader', {
+                opacity: 0,
+                duration: 1.5,
+                onComplete: () => {
+                    document.getElementById('loader').style.display = 'none';
+                    // Trigger entrance of ambient visual UIs
+                    document.getElementById('interaction-prompt').classList.remove('opacity-0', 'translate-y-4');
+                    document.getElementById('music-player').classList.remove('opacity-0');
+                    document.getElementById('music-player').classList.remove('translate-x-12');
+                }
+            });
+            // Try starting background drone
+            playAmbientSound();
+            // Start camera fly-in
+            introCameraAnimation();
+        });
+
+
+        // --- 3. Custom Cursor Mechanics ---
+        const cursor = document.getElementById('custom-cursor');
+        const dot = document.getElementById('custom-cursor-dot');
+        let mouseX = 0, mouseY = 0;
+        let cursorX = 0, cursorY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            dot.style.left = `${mouseX}px`;
+            dot.style.top = `${mouseY}px`;
+        });
+
+        function animateCursor() {
+            let dx = mouseX - cursorX;
+            let dy = mouseY - cursorY;
+            cursorX += dx * 0.15;
+            cursorY += dy * 0.15;
+            cursor.style.left = `${cursorX}px`;
+            cursor.style.top = `${cursorY}px`;
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        // Hover Effect trigger
+        function growCursor() {
+            cursor.style.width = '40px';
+            cursor.style.height = '40px';
+            cursor.style.backgroundColor = 'rgba(255, 184, 198, 0.2)';
+        }
+        function shrinkCursor() {
+            cursor.style.width = '20px';
+            cursor.style.height = '20px';
+            cursor.style.backgroundColor = 'transparent';
+        }
+
+
+        // --- 4. WebGL Three.js Scene Setup ---
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x06070A, 0.08);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+        // Start from a cinematic zoomed-out perspective
+        camera.position.set(0, 5, 10);
+
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('webgl'), antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+        // Resize handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+
+        // --- 5. Lights & Atmosphere ---
+        const ambientLight = new THREE.AmbientLight(0x0a0c1a, 0.6);
+        scene.add(ambientLight);
+
+        // Warm candle light source (PointLight)
+        const candleLight = new THREE.PointLight(0xffaa44, 2, 8);
+        candleLight.position.set(0, 0.8, 0.3);
+        candleLight.castShadow = true;
+        scene.add(candleLight);
+
+        // Blue moonlight casting from Left Window
+        const moonLight = new THREE.DirectionalLight(0x4a6fa5, 1.5);
+        moonLight.position.set(-6, 4, -2);
+        scene.add(moonLight);
+
+
+        // --- 6. The 3D Objects Setup ---
+        const interactiveGroup = new THREE.Group();
+        scene.add(interactiveGroup);
+
+        // Materials setup
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x070913, roughness: 0.9 });
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x04050a, roughness: 0.8 });
+        const deskMat = new THREE.MeshStandardMaterial({ color: 0x140e0b, roughness: 0.6, metalness: 0.1 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.2, metalness: 0.9 });
+        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.3, roughness: 0.1, transmission: 0.9, thickness: 1.2 });
+
+        // Room construction
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -1;
+        scene.add(floor);
+
+        const backWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), wallMat);
+        backWall.position.set(0, 3, -6);
+        scene.add(backWall);
+
+        const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), wallMat);
+        leftWall.position.set(-6, 3, 0);
+        leftWall.rotation.y = Math.PI / 2;
+        scene.add(leftWall);
+
+        const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), wallMat);
+        rightWall.position.set(6, 3, 0);
+        rightWall.rotation.y = -Math.PI / 2;
+        scene.add(rightWall);
+
+        // The Table / Desk
+        const deskTop = new THREE.Mesh(new THREE.BoxGeometry(4, 0.1, 2), deskMat);
+        deskTop.position.set(0, 0, 0);
+        scene.add(deskTop);
+
+        const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1), deskMat);
+        leg1.position.set(-1.8, -0.5, 0.8);
+        const leg2 = leg1.clone(); leg2.position.set(1.8, -0.5, 0.8);
+        const leg3 = leg1.clone(); leg3.position.set(-1.8, -0.5, -0.8);
+        const leg4 = leg1.clone(); leg4.position.set(1.8, -0.5, -0.8);
+        scene.add(leg1, leg2, leg3, leg4);
+
+
+        // --- OBJECTS (INTERACTIVE) ---
+
+        // 1. Diary
+        const diaryGroup = new THREE.Group();
+        diaryGroup.name = "diary";
+        const cover = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.05, 0.8), new THREE.MeshStandardMaterial({ color: 0x5a1827, roughness: 0.4 }));
+        const pages = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.04, 0.76), new THREE.MeshStandardMaterial({ color: 0xfdf6e2, roughness: 0.8 }));
+        pages.position.y = 0.01;
+        diaryGroup.add(cover, pages);
+        diaryGroup.position.set(-0.8, 0.1, 0.2);
+        diaryGroup.rotation.y = 0.2;
+        interactiveGroup.add(diaryGroup);
+
+        // 2. Candle (Light Source)
+        const candleGroup = new THREE.Group();
+        candleGroup.name = "candle";
+        const candleWax = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.4), new THREE.MeshStandardMaterial({ color: 0xffeedd, roughness: 0.1 }));
+        candleWax.position.y = 0.2;
+        const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.06), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+        wick.position.y = 0.43;
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 8), new THREE.MeshBasicMaterial({ color: 0xffaa44 }));
+        flame.position.y = 0.5;
+        candleGroup.add(candleWax, wick, flame);
+        candleGroup.position.set(0, 0.05, 0.3);
+        interactiveGroup.add(candleGroup);
+
+        // 3. Rose
+        const roseGroup = new THREE.Group();
+        roseGroup.name = "rose";
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.6), new THREE.MeshStandardMaterial({ color: 0x2e5a1c }));
+        stem.rotation.z = Math.PI / 2.3;
+        stem.position.y = 0.05;
+        const bud = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshStandardMaterial({ color: 0x9e1b32, roughness: 0.8 }));
+        bud.position.set(-0.3, 0.15, 0);
+        roseGroup.add(stem, bud);
+        roseGroup.position.set(-0.2, 0.05, -0.4);
+        interactiveGroup.add(roseGroup);
+
+        // 4. Photo Frame
+        const photoGroup = new THREE.Group();
+        photoGroup.name = "photo";
+        const frameOuter = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.05), goldMat);
+        const picture = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.5), new THREE.MeshStandardMaterial({ color: 0x1f1f2e }));
+        picture.position.z = 0.026;
+        photoGroup.add(frameOuter, picture);
+        photoGroup.position.set(0.8, 0.35, -0.5);
+        photoGroup.rotation.y = -0.3;
+        interactiveGroup.add(photoGroup);
+
+        // 5. Cassette Player
+        const playerGroup = new THREE.Group();
+        playerGroup.name = "cassette";
+        const bodyBox = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 0.15), new THREE.MeshStandardMaterial({ color: 0x3a3d52, roughness: 0.5 }));
+        const wheel1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.02), goldMat);
+        wheel1.rotation.x = Math.PI / 2;
+        wheel1.position.set(-0.15, 0, 0.08);
+        const wheel2 = wheel1.clone(); wheel2.position.x = 0.15;
+        playerGroup.add(bodyBox, wheel1, wheel2);
+        playerGroup.position.set(1.3, 0.2, 0.3);
+        playerGroup.rotation.y = -0.5;
+        interactiveGroup.add(playerGroup);
+
+        // 6. Letter
+        const letterGroup = new THREE.Group();
+        letterGroup.name = "letter";
+        const envelope = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.01, 0.35), new THREE.MeshStandardMaterial({ color: 0xeae1d4, roughness: 0.7 }));
+        const redSeal = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.01), new THREE.MeshStandardMaterial({ color: 0xb22222 }));
+        redSeal.position.y = 0.01;
+        letterGroup.add(envelope, redSeal);
+        letterGroup.position.set(-1.1, 0.06, -0.4);
+        letterGroup.rotation.y = -0.4;
+        interactiveGroup.add(letterGroup);
+
+        // 7. Locked Door (Wall element on the right)
+        const doorGroup = new THREE.Group();
+        doorGroup.name = "door";
+        const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.1, 4, 2), new THREE.MeshStandardMaterial({ color: 0x15121b, roughness: 0.8 }));
+        const handle = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 16), goldMat);
+        handle.position.set(0.1, 0, 0.7);
+        doorGroup.add(doorFrame, handle);
+        doorGroup.position.set(5.9, 1, 1);
+        interactiveGroup.add(doorGroup);
+
+        // 8. Window with Giant Moon Outside
+        const windowFrame = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3, 2.5), new THREE.MeshStandardMaterial({ color: 0x11121d, roughness: 0.9 }));
+        windowFrame.position.set(-5.9, 2.5, 0);
+        scene.add(windowFrame);
+
+        // Moon Sphere (far away outside left window)
+        const moonGeo = new THREE.SphereGeometry(0.8, 32, 32);
+        const moonMat = new THREE.MeshBasicMaterial({ color: 0xf6f6f4 });
+        const moon = new THREE.Mesh(moonGeo, moonMat);
+        moon.position.set(-15, 6, -3);
+        scene.add(moon);
+
+
+        // --- 7. Fireflies & Particle Systems ---
+        const particleCount = 120;
+        const particleGeo = new THREE.BufferGeometry();
+        const positions = new Float32Array(particleCount * 3);
+        const velocities = [];
+
+        for(let i=0; i < particleCount * 3; i += 3) {
+            positions[i] = (Math.random() - 0.5) * 10;
+            positions[i+1] = Math.random() * 5;
+            positions[i+2] = (Math.random() - 0.5) * 10;
+            
+            velocities.push({
+                x: (Math.random() - 0.5) * 0.005,
+                y: Math.random() * 0.003 + 0.001,
+                z: (Math.random() - 0.5) * 0.005
+            });
+        }
+
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const particleMat = new THREE.PointsMaterial({
+            color: 0xffd1a4,
+            size: 0.04,
+            transparent: true,
+            opacity: 0.6,
+            blending: THREE.AdditiveBlending
+        });
+
+        const fireflies = new THREE.Points(particleGeo, particleMat);
+        scene.add(fireflies);
+
+
+        // --- 8. Cinematic Intro Camera Animation ---
+        function introCameraAnimation() {
+            gsap.to(camera.position, {
+                x: 0,
+                y: 2,
+                z: 3.5,
+                duration: 4,
+                ease: "power2.out",
+                onUpdate: () => {
+                    camera.lookAt(0, 0.8, 0);
+                }
+            });
+        }
+
+
+        // --- 9. Mouse Raycaster Interactivity ---
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        let hoveredObj = null;
+        let activeFocusObj = null;
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        // Click Handler (Zoom into Object & Reveal UI)
+        window.addEventListener('click', () => {
+            if (activeFocusObj) return; // Ignore room clicks while zoomed in
+            
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(interactiveGroup.children, true);
+            
+            if (intersects.length > 0) {
+                let hitObj = intersects[0].object;
+                // Walk up parents to find named interactive groups
+                while (hitObj.parent && !hitObj.name) {
+                    hitObj = hitObj.parent;
+                }
+                
+                if (hitObj.name) {
+                    focusOnObject(hitObj);
+                }
+            }
+        });
+
+        // Map containing cinematic view positions & targets for each focusable object
+        const cameraFocusPoints = {
+            diary: { pos: { x: -0.6, y: 0.6, z: 0.8 }, target: { x: -0.8, y: 0.1, z: 0.2 }, overlay: 'overlay-diary' },
+            photo: { pos: { x: 0.6, y: 0.6, z: 0.1 }, target: { x: 0.8, y: 0.35, z: -0.5 }, overlay: 'overlay-photo' },
+            letter: { pos: { x: -0.9, y: 0.5, z: 0.1 }, target: { x: -1.1, y: 0.06, z: -0.4 }, overlay: 'overlay-letter' },
+            door: { pos: { x: 3.5, y: 1.5, z: 1 }, target: { x: 5.9, y: 1, z: 1 }, overlay: 'overlay-door' },
+            candle: { pos: { x: 0, y: 0.4, z: 0.9 }, target: { x: 0, y: 0.25, z: 0.3 } }, // Just close view
+            rose: { pos: { x: -0.2, y: 0.3, z: 0.1 }, target: { x: -0.2, y: 0.05, z: -0.4 } },
+            cassette: { pos: { x: 0.9, y: 0.4, z: 0.8 }, target: { x: 1.3, y: 0.2, z: 0.3 } }
+        };
+
+        function focusOnObject(obj) {
+            const config = cameraFocusPoints[obj.name];
+            if (!config) return;
+            
+            activeFocusObj = obj;
+            shrinkCursor();
+
+            // Hide instruction banner
+            document.getElementById('interaction-prompt').classList.add('opacity-0');
+
+            // Sound feedback click
+            triggerMicroSound(440, 0.15); // Custom pure synth tone feedback
+
+            // GSAP zoom camera
+            gsap.to(camera.position, {
+                x: config.pos.x,
+                y: config.pos.y,
+                z: config.pos.z,
+                duration: 2.5,
+                ease: "power3.inOut"
+            });
+            
+            // Dummy object to animate camera targets beautifully
+            let currentTarget = { x: 0, y: 0.8, z: 0 };
+            gsap.to(currentTarget, {
+                x: config.target.x,
+                y: config.target.y,
+                z: config.target.z,
+                duration: 2.5,
+                ease: "power3.inOut",
+                onUpdate: () => {
+                    camera.lookAt(currentTarget.x, currentTarget.y, currentTarget.z);
+                },
+                onComplete: () => {
+                    // Reveal Overlay if exists
+                    if (config.overlay) {
+                        const targetOverlay = document.getElementById(config.overlay);
+                        targetOverlay.classList.remove('pointer-events-none');
+                        targetOverlay.style.transform = 'translateX(0)';
+                    }
+                    // Show Back Button
+                    const backBtn = document.getElementById('back-btn');
+                    backBtn.classList.remove('pointer-events-none');
+                    backBtn.style.opacity = '1';
+                }
+            });
+
+            // Specific interaction events
+            if (obj.name === 'cassette') {
+                if (!isPlaying) playAmbientSound();
+            }
+        }
+
+        // Back Button Event
+        document.getElementById('back-btn').addEventListener('click', () => {
+            if (!activeFocusObj) return;
+            
+            // Hide all active overlays
+            document.querySelectorAll('.overlay').forEach(overlay => {
+                overlay.classList.add('pointer-events-none');
+                overlay.style.transform = 'translateX(100%)';
+            });
+
+            // Hide back button
+            const backBtn = document.getElementById('back-btn');
+            backBtn.classList.add('pointer-events-none');
+            backBtn.style.opacity = '0';
+
+            // Return camera
+            gsap.to(camera.position, {
+                x: 0,
+                y: 2,
+                z: 3.5,
+                duration: 2.5,
+                ease: "power3.out"
+            });
+
+            let currentTarget = { ...cameraFocusPoints[activeFocusObj.name].target };
+            gsap.to(currentTarget, {
+                x: 0,
+                y: 0.8,
+                z: 0,
+                duration: 2.5,
+                ease: "power3.out",
+                onUpdate: () => {
+                    camera.lookAt(currentTarget.x, currentTarget.y, currentTarget.z);
+                },
+                onComplete: () => {
+                    activeFocusObj = null;
+                    document.getElementById('interaction-prompt').classList.remove('opacity-0');
+                }
+            });
+        });
+
+        // Micro interaction synthesized sound helper
+        function triggerMicroSound(frequency, duration) {
+            try {
+                let osc = audioCtx.createOscillator();
+                let gn = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+                gn.gain.setValueAtTime(0.04, audioCtx.currentTime);
+                gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gn);
+                gn.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {}
+        }
+
+
+        // --- 10. Door Unlocking Logic ---
+        document.getElementById('unlock-btn').addEventListener('click', () => {
+            const codeInput = document.getElementById('door-key').value;
+            // Secret Code is Mitu's Birthday (e.g. 1507 for July 15)
+            // You can replace '1507' with any key of choice
+            if (codeInput === '1507') {
+                document.getElementById('door-error').classList.add('hidden');
+                document.getElementById('future-reveal').classList.remove('hidden');
+                triggerMicroSound(880, 0.5);
+            } else {
+                const error = document.getElementById('door-error');
+                error.classList.remove('hidden');
+                triggerMicroSound(220, 0.3);
+            }
+        });
+
+        document.getElementById('close-future-btn').addEventListener('click', () => {
+            document.getElementById('future-reveal').classList.add('hidden');
+        });
+
+
+        // --- 11. Core Animation Render Loop ---
+        let clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const elapsedTime = clock.getElapsedTime();
+
+            // Flickering Candle light effect
+            candleLight.intensity = 1.8 + Math.sin(elapsedTime * 12) * 0.3 + Math.random() * 0.1;
+            flame.scale.set(
+                1 + Math.sin(elapsedTime * 20) * 0.05,
+                1 + Math.cos(elapsedTime * 20) * 0.1,
+                1 + Math.sin(elapsedTime * 20) * 0.05
+            );
+
+            // Floating Fireflies Mechanics
+            const positionsArray = fireflies.geometry.attributes.position.array;
+            for(let i=0; i < particleCount; i++) {
+                const i3 = i * 3;
+                positionsArray[i3] += velocities[i].x;
+                positionsArray[i3+1] += velocities[i].y;
+                positionsArray[i3+2] += velocities[i].z;
+
+                // Reset positions when too high or dispersed
+                if(positionsArray[i3+1] > 5) {
+                    positionsArray[i3+1] = 0;
+                }
+            }
+            fireflies.geometry.attributes.position.needsUpdate = true;
+
+            // Soft Idle camera pan when no object is focused
+            if (!activeFocusObj) {
+                camera.position.x += (mouse.x * 0.4 - camera.position.x) * 0.02;
+                camera.position.y += (mouse.y * 0.3 + 2 - camera.position.y) * 0.02;
+                camera.lookAt(0, 0.8, 0);
+            }
+
+            // Object Raycast hovering highlight
+            if (!activeFocusObj) {
+                raycaster.setFromCamera(mouse, camera);
+                const intersects = raycaster.intersectObjects(interactiveGroup.children, true);
+                
+                if (intersects.length > 0) {
+                    let topObj = intersects[0].object;
+                    while (topObj.parent && !topObj.name) {
+                        topObj = topObj.parent;
+                    }
+                    
+                    if (topObj.name && hoveredObj !== topObj) {
+                        hoveredObj = topObj;
+                        growCursor();
+                    }
+                } else {
+                    if (hoveredObj) {
+                        hoveredObj = null;
+                        shrinkCursor();
+                    }
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+    </script>
+</body>
+</html>
